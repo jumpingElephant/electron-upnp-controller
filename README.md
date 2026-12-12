@@ -16,6 +16,6 @@ Network: discovery uses one SSDP socket per interface (Settings → Network to p
 found, allow UDP 1900 and UDP replies in your firewall; on macOS grant Local Network access.
 
 Status: discovery, volume, mute, stop, state, favorites listing and **playing a favorite** work on
-hardware. Favorites are played through the speaker's zone (virtual renderer); if none exists yet, start
-the speaker once with its own button. See the findings doc:
+hardware. Favorites are played through the speaker's zone (virtual renderer); if none exists (e.g. after
+Bluetooth), the app asks the speaker's host to create one, like the official app. See the findings doc:
 [003-discovery-findings.md](docs/003-discovery-findings.md).

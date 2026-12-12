@@ -2,6 +2,7 @@ import type { PlaybackState, RaumfeldDevice } from '../../shared/types';
 import { parseDidl } from '../upnp/didl';
 import { callSoap } from '../upnp/soap';
 import type { Discovery } from './discovery';
+import { createZoneForRenderer } from './zones';
 import { listFavorites, resolveDirectStream, resolvePlayable } from './favorites';
 
 const RC = 'urn:schemas-upnp-org:service:RenderingControl:1';
@@ -57,7 +58,8 @@ export class Controller {
     const server = this.discovery.mediaServerFor(udn);
     if (!server) throw new Error('No Raumfeld media server found');
     // Preferred: ask a zone (virtual renderer) to play the object, like the app/hardware buttons do.
-    const zone = this.discovery.zoneFor(udn);
+    let zone = this.discovery.zoneFor(udn);
+    if (!zone && this.discovery.zoneCount(udn) === 0) zone = await this.createZone(udn);
     if (zone) {
       const { uri, metadata } = await resolvePlayable(server, favoriteId);
       return this.start(zone, uri, metadata);
@@ -69,6 +71,26 @@ export class Controller {
     // can recreate it): play the favorite's plain stream URL on the room renderer instead.
     const { uri, metadata } = await resolveDirectStream(server, favoriteId);
     return this.start(this.renderer(udn), uri, metadata);
+  }
+
+  /**
+   * No zone (Bluetooth was active): ask the host to create one, as the official app does, so the
+   * speaker's hardware buttons work afterwards. Best effort: undefined means "play directly".
+   */
+  private async createZone(udn: string): Promise<RaumfeldDevice | undefined> {
+    try {
+      const room = this.renderer(udn);
+      await createZoneForRenderer(room.host, room.udn);
+      for (let i = 0; i < 24; i++) {
+        const zone = this.discovery.zoneFor(udn);
+        if (zone) return zone;
+        if (i % 6 === 0) this.discovery.rescan();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } catch {
+      // fall through to the direct-stream fallback
+    }
+    return undefined;
   }
 
   /** SetAVTransportURI + Play on a renderer's AVTransport, then check the speaker didn't give up. */

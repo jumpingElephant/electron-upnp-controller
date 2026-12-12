@@ -13,8 +13,8 @@ Observed on the real device; fixtures live in `test/fixtures/`.
 - Serial numbers do not unify devices; group by host IP.
 - `ConnectionManager` SCPD is `cm.xml` (no leading slash) → resolve against the description URL.
 - **ConfigService has no zone actions** (only GetPublicKey / Get/SetPreferences / GetRevision /
-  GetDevice). `:47365/getZones` is not served. With one room there is no virtual zone renderer (`0/Zones` is empty;
-  `0/Renderers` lists the room renderer).
+  GetDevice; the preferences are encrypted, format not reverse-engineered). Zones are managed through the host's
+  plain HTTP service instead, see "Host HTTP service" below. (Earlier notes claimed `:47365` was not served: wrong.)
 - **Volume/mute/transport state**: plain `RenderingControl` / `AVTransport` on the room renderer work (`GetVolume` → 35,
   `GetTransportInfo` ok).
 - **Favorites** live in `0/Favorites/{MyFavorites,RecentlyPlayed,MostPlayed,...}` of the MediaServer.
@@ -46,6 +46,20 @@ queue "Track List"); its `GetPositionInfo.TrackMetaData` holds the real item. Fa
 `0/Favorites/MyFavorites/<n>` (the title is not part of the id). Container favorites use the
 `dlna-playcontainer://…&cid=<id>&md=0` form (implemented, not yet verified on hardware).
 
+### Host HTTP service (port 47365) - creates zones
+
+The host serves a plain HTTP API on **fixed port 47365** (same host IP as the speaker):
+
+- `GET /<any-uuid>/getZones` - long-poll; the first chunk is the `<zoneConfig>` XML. Rooms are under
+  `<zones><zone>` or, when not in a zone, `<unassignedRooms>`. A room whose renderer has a Bluetooth
+  client shows `bluetooth='active'`.
+- `GET /connectRoomToZone?roomUDN=uuid:<room>&zoneUDN=` - empty `zoneUDN` creates a new zone for the room.
+  (`/dropRoomJob?roomUDN=...` removes a room from its zone.)
+
+This is what the official app does when you start a favorite during Bluetooth (observed through
+event subscriptions: `ConfigService` ZoneConfig revision -> new zone renderer within ~1 s -> favorite
+played via `dlna-playsingle` on the zone). Verified on hardware.
+
 ### No zone (Bluetooth client connected)
 
 While a Bluetooth client is connected the speaker has **no zone renderer**: it is not announced, the
@@ -56,7 +70,13 @@ and RaumfeldGenerator have none). A hardware preset button press does: a **new**
 UDN and port each time) appears within a second, receives the same `dlna-playsingle://…iid=<favorite>`
 URI, and the room starts playing - the zone is created by the speaker/host itself, not by a client.
 
-Workaround used by the app (`resolveDirectStream`): `BrowseMetadata` the favorite, GET its TuneIn
+**The app now creates the zone first** (`createZoneForRenderer` in `src/main/raumfeld/zones.ts`, called from
+`Controller.playFavorite`) and plays through it. This matters: a favorite played directly on the room
+renderer works, but the hardware play/pause button does nothing, because the button is only published as
+an event (`RaumfeldGenerator` `TransportControlButtons`: `Button[play-pause]=shortpress`) and only a
+zone reacts to it. With the zone, the hardware button stops playback.
+
+Fallback if zone creation fails or the zone does not appear within ~6 s (`resolveDirectStream`): `BrowseMetadata` the favorite, GET its TuneIn
 `res` URL (`Tune.ashx`, answers with the plain stream URL, e.g. `https://streamer.radio.co/…/listen`),
 and send that as `SetAVTransportURI` (+ item DIDL) and `Play` to the **room renderer**. Needs internet
 on the PC; works for radio items only (containers still need a zone).
