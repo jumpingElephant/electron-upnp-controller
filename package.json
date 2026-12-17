@@ -1,7 +1,7 @@
 {
   "name": "raumfeld-controller",
   "desktopName": "Raumfeld Controller",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Small desktop controller for Teufel Raumfeld speakers via UPnP",
   "main": "./out/main/index.js",
   "author": "Alexander",
