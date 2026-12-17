@@ -7,16 +7,17 @@ permissions:
 jobs:
   bump:
     # Skip the bump commit itself to avoid a loop
-    if: github.actor != 'github-actions[bot]'
+    if: "!contains(github.event.head_commit.message, 'chore: bump version')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # PAT of a repo admin, so the push can bypass the branch ruleset
+          token: ${{ secrets.BUMP_TOKEN }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Bump patch version
-        with:
-          token: ${{ secrets.BUMP_TOKEN }}
         run: |
           npm version patch --no-git-tag-version
           VERSION=$(node -p "require('./package.json').version")

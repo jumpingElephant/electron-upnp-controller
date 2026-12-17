@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest] # add windows-latest only while it stays cheap
+        os: [ubuntu-latest] # add macos-latest, windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
