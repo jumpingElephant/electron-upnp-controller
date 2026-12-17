@@ -40,7 +40,7 @@
 
 <main>
   <header>
-    <h1>Raumfeld</h1>
+    <h1>Raumfeld <small class="version">v{__APP_VERSION__}</small></h1>
     <button
       class="icon"
       title="Settings"
@@ -109,6 +109,12 @@
   h1 {
     font-size: 18px;
     margin: 0;
+  }
+  .version {
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.45;
+    margin-left: 4px;
   }
   .icon {
     padding: 2px 9px;
