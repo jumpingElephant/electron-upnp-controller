@@ -19,3 +19,30 @@ Status: discovery, volume, mute, stop, state, favorites listing and **playing a 
 hardware. Favorites are played through the speaker's zone (virtual renderer); if none exists (e.g. after
 Bluetooth), the app asks the speaker's host to create one, like the official app. See the findings doc:
 [003-discovery-findings.md](docs/003-discovery-findings.md).
+
+# Workaround to run on MacOS
+
+## Fix App Signature
+
+Recursively clears all extended attributes from the app and its contents.
+Extended attributes are extra metadata.
+This can remove macOS’s download-quarantine marker.
+
+Replace the app’s existing signature with an ad-hoc signature.
+`--deep` applies signing recursively to nested code;
+`--force` replaces an existing signature;
+`--sign -` means no developer certificate is used.
+
+```shell
+xattr -cr /Applications/Raumfeld\ Controller.app
+codesign --force --deep --sign - "/Applications/Raumfeld Controller.app"
+```
+
+## Run
+
+Execute the ad-hoc-signed app in a terminal, to inherit its permissions, like local network access.
+Pipe all output to `/dev/null` and detach from the terminal process.
+
+```shell
+/Applications/Raumfeld\ Controller.app/Contents/MacOS/Raumfeld\ Controller >/dev/null 2>&1 & disown
+```
