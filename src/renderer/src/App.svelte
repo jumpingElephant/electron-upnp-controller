@@ -77,9 +77,8 @@
           class="stop"
           onclick={() => run(window.raumfeld.stop())}
           disabled={playback?.transport === 'STOPPED' || playback?.transport === 'NO_MEDIA_PRESENT'}
+          >■ Stop</button
         >
-          ■ Stop
-        </button>
         <VolumeControl {playback} onerror={notify} />
       </section>
       <Favorites target={snap.selected} onerror={notify} />

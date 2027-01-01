@@ -184,10 +184,8 @@
       class={playback?.mute ? 'muted' : 'mute'}
       onclick={toggleMute}
       aria-pressed={playback?.mute === true}
-      title={playback?.mute ? 'Unmute' : 'Mute'}
+      title={playback?.mute ? 'Unmute' : 'Mute'}>{playback?.mute ? '🔇' : '🔊'}</button
     >
-      {playback?.mute ? '🔇' : '🔊'}
-    </button>
     <button
       class="step"
       aria-label="Volume down"
